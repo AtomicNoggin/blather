@@ -1,9 +1,510 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Basic reset + design tokens. Colors are driven by CSS custom properties on
+:root (light) and overridden under html[data-theme='dark']. One palette feeds
+both the page chrome and the GrapesJS editor chrome. Kept after grapes.min.css
+so these rules win. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
+/* ---- Design tokens (light = default) ---- */
+:root {
+  color-scheme: light;
+
+  --bg: #f9fafb;
+  --bg-elev: #f3f4f6;
+  --surface: #ffffff;
+  --border: #e5e7eb;
+  --fg: #111827;
+  --muted: #6b7280;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-fg: #ffffff;
+  --resizer-bg: #1f2937;
+  --resizer-grip: #9ca3af;
+  --shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0f172a;
+  --bg-elev: #1e293b;
+  --surface: #111827;
+  --border: #334155;
+  --fg: #e5e7eb;
+  --muted: #94a3b8;
+  --accent: #6366f1;
+  --accent-hover: #818cf8;
+  --accent-fg: #ffffff;
+  --resizer-bg: #334155;
+  --resizer-grip: #64748b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+}
+
+html,
 body {
   margin: 0;
+  padding: 0;
+}
+
+body {
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  line-height: 1.4;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* While a separator is being dragged, block text selection app-wide. */
+body.nosel {
+  user-select: none;
+}
+
+/* ---- Home page layout (page.tsx) ---- */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.app-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-area {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Shared button used in the header. */
+.btn {
+  padding: 6px 12px;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.btn:hover {
+  background: var(--bg-elev);
+}
+
+.centered-note {
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---- Theme dropdown (Bootstrap color-mode pattern: Auto / Light / Dark) ---- */
+.theme-menu {
+  position: relative;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.theme-toggle:hover {
+  background: var(--bg-elev);
+}
+
+.theme-toggle-icon {
+  display: inline-flex;
+  width: 1em;
+  text-align: center;
+}
+
+.theme-caret {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.theme-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 140px;
+  padding: 4px;
+  margin: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+}
+
+.theme-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 14px;
+  color: var(--fg);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.theme-option:hover {
+  background: var(--bg-elev);
+}
+
+.theme-option[aria-checked='true'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.theme-option-icon {
+  display: inline-flex;
+  width: 1em;
+  text-align: center;
+}
+
+.gjs-editor {
+  --gjs-main-color: var(--bg-elev);
+  --gjs-primary-color: var(--bg-elev);
+  --gjs-secondary-color: var(--surface);
+  --gjs-tertiary-color: var(--accent);
+  --gjs-quaternary-color: var(--accent-hover);
+  --gjs-font-color: var(--fg);
+  --gjs-font-color-active: var(--fg);
+  --gjs-main-dark-color: rgb(0 0 0 / 12%);
+  --gjs-secondary-dark-color: rgb(0 0 0 / 6%);
+  --gjs-main-light-color: rgb(0 0 0 / 4%);
+  --gjs-secondary-light-color: var(--bg-elev);
+  --gjs-soft-light-color: rgb(0 0 0 / 2%);
+  --gjs-light-border: rgb(0 0 0 / 8%);
+  --gjs-arrow-color: var(--muted);
+  --gjs-color-highlight: var(--accent);
+  --gjs-color-warn: var(
+    --accent-hover
+  ); /* Positional vars GrapesJS also reads for layout math (real names). */
+  --gjs-canvas-top: 0px;
+  --gjs-left-width: 0%;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface);
+  color: var(--fg);
+  /* force grapeJS to use the theme colors */
+  .gjs-cv-canvas-bg {
+    background-color: var(--surface);
+  }
+  .gjs-one-bg {
+    background-color: var(--surface);
+  }
+  .gjs-one-color {
+    color: var(--gjs-font-color);
+  }
+
+  .gjs-one-color-h:hover {
+    color: var(--gjs-primary-color);
+  }
+
+  .gjs-two-bg {
+    background-color: var(--gjs-secondary-color);
+  }
+
+  .gjs-two-color {
+    color: var(--gjs-font-color);
+  }
+
+  .gjs-two-color-h:hover {
+    color: var(--gjs-secondary-color);
+  }
+
+  .gjs-three-bg {
+    background-color: var(--gjs-tertiary-color);
+  }
+
+  .gjs-three-color {
+    color: var(--gjs-tertiary-color);
+  }
+
+  .gjs-three-color-h:hover {
+    color: var(--gjs-tertiary-color);
+  }
+
+  .gjs-four-bg {
+    background-color: var(--gjs-quaternary-color);
+  }
+
+  .gjs-four-color {
+    color: var(--gjs-quaternary-color);
+  }
+
+  .gjs-four-color-h:hover {
+    color: var(--gjs-quaternary-color);
+  }
+}
+
+.gjs-topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.gjs-topbar-info {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.gjs-tplname {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gjs-status {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gjs-device-group {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--bg-elev);
+  border-radius: 6px;
+}
+
+.gjs-device-btn {
+  padding: 4px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+
+.gjs-device-btn:hover {
+  color: var(--fg);
+}
+
+.gjs-device-btn.is-active {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.gjs-save {
+  flex: none;
+  padding: 6px 16px;
+  font-size: 14px;
+  color: var(--accent-fg);
+  background: var(--accent);
+  border: 0;
+  border-radius: 6px;
+}
+
+.gjs-save:hover {
+  background: var(--accent-hover);
+}
+
+.gjs-save:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Three panes separated by two draggable columns. Widths are written
+ inline by the resize logic (leftPx 8px 1fr 8px rightPx); the fallback
+ here covers the frame before JS runs. */
+.gjs-main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 220px 8px 1fr 8px 288px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Left: tabbed Blocks / Layers. */
+.gjs-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg);
+  border-inline-end: 1px solid var(--border);
+}
+
+.gjs-canvas {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.gjs-canvas-inner {
+  width: 100%;
+  height: 100%;
+}
+
+/* Draggable separators. The 8px grid track is the hit area; the bar is a
+ solid strip with a centered grip. Interaction only changes the grip's
+ COLOUR (never its size or offset), so hovering never makes it appear to move. */
+.panel-resizer {
+  position: relative;
+  min-height: 0;
+  cursor: col-resize;
+  background: var(--resizer-bg);
+  touch-action: none;
+}
+
+.panel-resizer::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 30px;
+  content: '';
+  background: var(--resizer-grip);
+  border-radius: 1px;
+  transform: translate(-50%, -50%);
+}
+
+.panel-resizer:hover::before,
+.panel-resizer:focus-visible::before,
+.panel-resizer.is-dragging::before {
+  background: var(--accent);
+}
+
+.panel-resizer:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Right: Traits stacked over Styles. */
+.gjs-right {
+  min-width: 0;
+  overflow: auto;
+  background: var(--bg);
+  border-inline-start: 1px solid var(--border);
+}
+
+.gjs-split-panel {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gjs-panel-body {
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface);
+}
+
+.gjs-tabs {
+  display: flex;
+  flex: none;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+
+.gjs-tab {
+  flex: 1;
+  padding: 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+
+.gjs-tab:hover {
+  color: var(--fg);
+}
+
+.gjs-tab.is-active {
+  color: var(--accent);
+  background: var(--surface);
+  border-bottom-color: var(--accent);
+}
+
+.gjs-mount {
+  height: 100%;
+  overflow: auto;
+  background: var(--surface);
+}
+
+.gjs-mount[hidden] {
+  display: none;
+}
+
+html[data-theme='dark'] {
+  --gjs-main-dark-color: rgb(0 0 0 / 45%);
+  --gjs-secondary-dark-color: rgb(0 0 0 / 30%);
+  --gjs-main-light-color: rgb(255 255 255 / 6%);
+  --gjs-secondary-light-color: var(--bg-elev);
+  --gjs-soft-light-color: rgb(255 255 255 / 4%);
+  --gjs-light-border: rgb(255 255 255 / 8%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gjs-device-btn,
+  .gjs-tab,
+  .gjs-save {
+    transition: none;
+  }
 }
