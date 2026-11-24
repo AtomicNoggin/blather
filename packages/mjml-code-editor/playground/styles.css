@@ -1,0 +1,346 @@
+:root {
+  --bg: #1e1e1e;
+  --panel: #252526;
+  --border: #3c3c3c;
+  --text: #d4d4d4;
+  --accent: #4ec9b0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.topbar button,
+.topbar select {
+  background: #2d2d30;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.topbar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Square glyph-only buttons for the device toggle. Selector is qualified
+ (.topbar.icon-btn) so it outranks the generic.topbar button rule. */
+button.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+}
+
+button.icon-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1e1e1e;
+}
+
+/* Device toggle is inert while the read-only HTML source is shown. */
+button.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.status {
+  font-size: 12px;
+  color: #9cdcfe;
+  white-space: nowrap;
+}
+
+/* Thin vertical rule used between toolbar button groups. */
+.tb-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  flex: none;
+}
+
+/* Anchor for the dot menu; named so the popover can position from it. */
+.menu-anchor {
+  position: relative;
+  display: inline-flex;
+  anchor-name: --dot-menu;
+}
+
+/* Dropdown positioned via CSS anchor positioning, falling back to a plain
+ absolutely-positioned popover on browsers without anchor support. */
+.menu {
+  position: absolute;
+  /* Fallback for engines without anchor support: sit below the button
+   with the right edge aligned to the button's right edge. */
+  top: calc(100% + 6px);
+  right: 0;
+  /* Where supported, anchor to the dot button: bottom edge just under the
+   button and right edges flush (span-right aligns the popover's right to
+   the anchor's right). */
+  position-anchor: --dot-menu;
+  position-area: bottom span-right;
+  min-width: 168px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: #2d2d30;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
+  z-index: 30;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button:hover {
+  background: #37373d;
+}
+
+.menu button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Read-only generated-HTML view that replaces the preview iframe. */
+.html-view-host {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#html-view:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg);
+}
+
+#html-view[hidden] {
+  display: none;
+}
+
+.preview-frame[hidden] {
+  display: none;
+}
+
+.split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 8px 1fr;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+
+.pane.editor-host {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-right: none;
+}
+
+/* Draggable divider between the editor and the preview. */
+.resizer {
+  position: relative;
+  width: 8px;
+  cursor: col-resize;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  touch-action: none;
+  outline: none;
+}
+
+/* Wide invisible hit area so the thin handle is easy to grab. */
+.resizer::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+}
+
+/* Grip indicator. */
+.resizer::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  background: var(--border);
+  border-radius: 2px;
+  transition: background 0.12s ease-out;
+}
+
+.resizer:hover::after,
+.resizer:focus-visible::after,
+.resizer.dragging::after {
+  background: var(--accent);
+}
+
+/* Clear keyboard-focus ring on the separator; :focus-visible keeps it from
+ appearing on plain mouse clicks. */
+.resizer:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* While dragging, suppress text selection and force the resize cursor
+ globally so it doesn't flicker over the CodeMirror surface. Pointer
+ capture on the handle keeps events away from the iframe. */
+body.nosel {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.preview-pane {
+  background: #fff;
+}
+
+.preview-frame {
+  width: 100%;
+  height: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  border: 0;
+  background: #fff;
+  display: block;
+  max-width: 100%;
+  transition: width 0.1s ease-out;
+}
+
+.preview-frame.mobile {
+  max-width: 320px;
+}
+
+.diagnostics {
+  flex: none;
+  height: 28px;
+  overflow: auto;
+  padding: 4px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.diagnostics.ok {
+  color: var(--accent);
+}
+
+.diagnostics.warn {
+  color: #dcdcaa;
+}
+
+.diagnostics.err {
+  color: #f48771;
+}
+
+/* Respect users who ask the OS to minimize non-essential motion: transitions
+ and animations become near-instant, but state changes still apply. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* MJML syntax classes mapped by mjmlHighlightStyle */
+.cm-mjml-tagname {
+  color: #569cd6;
+}
+
+.cm-mjml-attr {
+  color: #9cdcfe;
+}
+
+.cm-mjml-string {
+  color: #ce9178;
+}
+
+.cm-mjml-comment {
+  color: #6a9955;
+}
+
+.cm-mjml-entity {
+  color: #d7ba7d;
+}
+
+.cm-mjml-bracket {
+  color: #ffd700;
+}
+
+.cm-mjml-operator {
+  color: #d4d4d4;
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MJML code editor playground</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css" />
+  </head>
+  <body>
+    <div class="topbar">
+      <h1>MJML Editor</h1>
+      <select id="templates" aria-label="Templates"></select>
+      <div class="spacer"></div>
+      <span id="status" class="status"></span>
+      <button
+        id="btn-refresh"
+        type="button"
+        class="icon-btn"
+        title="Recompile"
+        aria-label="Recompile"
+      >
+        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+      </button>
+      <button
+        id="btn-view-html"
+        type="button"
+        class="icon-btn"
+        title="View generated HTML"
+        aria-label="Toggle generated HTML view"
+      >
+        <i class="fa-solid fa-code" aria-hidden="true"></i>
+      </button>
+      <div class="topbar-group" role="group" aria-label="Preview device">
+        <button
+          id="btn-desktop"
+          type="button"
+          class="icon-btn"
+          title="Desktop preview"
+          aria-label="Desktop preview"
+          aria-pressed="true"
+        >
+          <i class="fa-solid fa-desktop" aria-hidden="true"></i>
+        </button>
+        <button
+          id="btn-mobile"
+          type="button"
+          class="icon-btn"
+          title="Mobile preview"
+          aria-label="Mobile preview"
+          aria-pressed="false"
+        >
+          <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+        </button>
+      </div>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <div class="menu-anchor">
+        <button
+          id="btn-menu"
+          type="button"
+          class="icon-btn"
+          title="More actions"
+          aria-label="More actions"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >
+          <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+        </button>
+        <div id="action-menu" class="menu" role="menu" aria-label="Actions" hidden>
+          <button id="btn-copy-html" type="button" role="menuitem" tabindex="-1">
+            <i class="fa-regular fa-copy" aria-hidden="true"></i> Copy HTML
+          </button>
+          <button id="btn-download" type="button" role="menuitem" tabindex="-1">
+            <i class="fa-solid fa-download" aria-hidden="true"></i> Download MJML
+          </button>
+          <button id="btn-share" type="button" role="menuitem" tabindex="-1">
+            <i class="fa-solid fa-link" aria-hidden="true"></i> Share link
+          </button>
+        </div>
+      </div>
+      <span class="tb-sep" aria-hidden="true"></span>
+    </div>
+    <div class="split" id="split">
+      <div id="editor" class="pane editor-host"></div>
+      <div
+        id="split-resizer"
+        class="resizer"
+        role="separator"
+        aria-orientation="vertical"
+        tabindex="0"
+        title="Drag to resize"
+      ></div>
+      <div class="pane preview-pane">
+        <iframe
+          id="preview"
+          class="preview-frame"
+          title="Preview"
+          sandbox="allow-same-origin"
+        ></iframe>
+        <div id="html-view" hidden></div>
+      </div>
+    </div>
+    <div id="diagnostics" class="diagnostics ok">Loading editor...</div>
+    <script type="module" src="./bundle.js"></script>
+  </body>
+</html>
