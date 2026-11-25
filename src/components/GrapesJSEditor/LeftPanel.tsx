@@ -7,17 +7,17 @@ import { useEditor } from './EditorContext';
 export function LeftPanel() {
   const { tab, setTab } = useEditor();
   return (
-    <aside className="gjs-left" aria-label="Structure">
-      <div className="gjs-tabs" role="tablist">
+    <aside className="left" aria-label="Structure">
+      <div className="tabs" role="tablist">
         {TABS.map(t => (
           <button
             key={t.id}
             type="button"
             role="tab"
-            id={`gjs-tab-${t.id}`}
+            id={`tab-${t.id}`}
             aria-selected={tab === t.id}
             aria-controls={t.mount}
-            className={`gjs-tab${tab === t.id ? ' is-active' : ''}`}
+            className={`tab${tab === t.id ? ' is-active' : ''}`}
             onClick={() => setTab(t.id)}
           >
             {t.label}
@@ -31,8 +31,8 @@ export function LeftPanel() {
           id={t.mount}
           role="tabpanel"
           tabIndex={0}
-          aria-labelledby={`gjs-tab-${t.id}`}
-          className="gjs-mount"
+          aria-labelledby={`tab-${t.id}`}
+          className="mount"
           hidden={tab !== t.id}
         />
       ))}

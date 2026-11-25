@@ -1,5 +1,6 @@
 import { useEditor } from './EditorContext';
 import { Canvas } from './Canvas';
+import { CodeEditorPanel } from './CodeEditorPanel';
 import { LeftPanel } from './LeftPanel';
 import { RightPanel } from './RightPanel';
 import { Resizer } from './Resizer';
@@ -8,20 +9,29 @@ import { TopBar } from './TopBar';
 // Pure layout composition. All state lives in EditorProvider; the shell just
 // arranges the top bar, resizable three-column grid, and loading note.
 export function EditorShell() {
-  const { isLoaded, mainRef, leftHandleRef, rightHandleRef } = useEditor();
+  const { isLoaded, mainRef, leftHandleRef, rightHandleRef, mode } = useEditor();
   return (
-    <div className="gjs-editor">
+    <div className="editor">
       <TopBar />
 
       {!isLoaded && <div className="centered-note">Loading editor…</div>}
 
-      <div className="gjs-main" ref={mainRef}>
+      {/* The GrapesJS grid stays mounted (so the canvas iframe is never torn
+ down) but is hidden while the code editor is active. Entering basic mode
+ calls editor.refresh() in the provider to relayout the live instance. */}
+      <div className="main" ref={mainRef} hidden={mode === 'code'}>
         <LeftPanel />
-        <Resizer handleRef={leftHandleRef} label="Resize structure panel" />
+        <Resizer
+          handleRef={leftHandleRef}
+          label="Resize structure panel"
+          extraClassName="vt-resizer-left"
+        />
         <Canvas />
         <Resizer handleRef={rightHandleRef} label="Resize inspector panel" />
         <RightPanel />
       </div>
+
+      {mode === 'code' && <CodeEditorPanel />}
     </div>
   );
 }

@@ -211,7 +211,12 @@ body.nosel {
   text-align: center;
 }
 
-.gjs-editor {
+.editor {
+  /* Shared min/max width enforced on both the basic canvas pane and the
+ code-view preview pane, so neither can be resized outside this range. */
+  --pane-min: 320px;
+  --pane-max: 1440px;
+
   --gjs-main-color: var(--bg-elev);
   --gjs-primary-color: var(--bg-elev);
   --gjs-secondary-color: var(--surface);
@@ -290,7 +295,7 @@ body.nosel {
   }
 }
 
-.gjs-topbar {
+.topbar {
   display: flex;
   flex: none;
   align-items: center;
@@ -301,14 +306,14 @@ body.nosel {
   border-bottom: 1px solid var(--border);
 }
 
-.gjs-topbar-info {
+.topbar-info {
   display: flex;
   gap: 12px;
   align-items: center;
   min-width: 0;
 }
 
-.gjs-tplname {
+.filename {
   overflow: hidden;
   font-size: 14px;
   font-weight: 600;
@@ -316,19 +321,19 @@ body.nosel {
   text-overflow: ellipsis;
 }
 
-.gjs-status {
+.status {
   font-size: 12px;
   color: var(--muted);
 }
 
-.gjs-device-group {
+.device-group {
   display: inline-flex;
   padding: 2px;
   background: var(--bg-elev);
   border-radius: 6px;
 }
 
-.gjs-device-btn {
+.device-btn {
   padding: 4px 12px;
   font-size: 13px;
   color: var(--muted);
@@ -337,17 +342,17 @@ body.nosel {
   border-radius: 4px;
 }
 
-.gjs-device-btn:hover {
+.device-btn:hover {
   color: var(--fg);
 }
 
-.gjs-device-btn.is-active {
+.device-btn.is-active {
   color: var(--accent);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
-.gjs-save {
+.save {
   flex: none;
   padding: 6px 16px;
   font-size: 14px;
@@ -357,11 +362,11 @@ body.nosel {
   border-radius: 6px;
 }
 
-.gjs-save:hover {
+.save:hover {
   background: var(--accent-hover);
 }
 
-.gjs-save:disabled {
+.save:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -369,7 +374,7 @@ body.nosel {
 /* Three panes separated by two draggable columns. Widths are written
  inline by the resize logic (leftPx 8px 1fr 8px rightPx); the fallback
  here covers the frame before JS runs. */
-.gjs-main {
+.main {
   display: grid;
   flex: 1;
   grid-template-columns: 220px 8px 1fr 8px 288px;
@@ -377,8 +382,231 @@ body.nosel {
   overflow: hidden;
 }
 
+/* Grid's display:grid beats the UA [hidden] rule, so hide it explicitly when
+ the code editor is active (the GrapesJS instance stays mounted underneath). */
+/* Left-align the mode dropdown with its toggle button. The shared
+.theme-list is right-aligned by default (right:0); for the mode menu
+ in the left-hand info group we mirror it to the left edge instead. */
+.mode-menu > .theme-list {
+  right: auto;
+  left: 0;
+}
+
+.main[hidden] {
+  display: none;
+}
+
+/* ---- Code editor mode (edit + live preview) ---- */
+/* ---- Editor surface view-transitions (basic <-> code) ----
+ Paired elements share a view-transition-name so their snapshot morphs
+ across the swap: canvas -> preview pane, structure panel -> code
+ source, left divider -> code divider. The provider wraps the mode flip
+ in startViewTransition; the duration below is the requested quarter
+ second. */
+.gjs-canvas,
+.preview-pane {
+  view-transition-name: gjs-editor-canvas;
+}
+
+.left,
+.code-pane {
+  view-transition-name: gjs-editor-source;
+}
+
+.vt-resizer-left {
+  view-transition-name: gjs-editor-resizer-left;
+}
+
+/* Target the transition groups by their generated pseudo-class names. */
+::view-transition-old(gjs-editor-canvas),
+::view-transition-new(gjs-editor-canvas),
+::view-transition-old(gjs-editor-source),
+::view-transition-new(gjs-editor-source),
+::view-transition-old(gjs-editor-resizer-left),
+::view-transition-new(gjs-editor-resizer-left) {
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(gjs-editor-canvas),
+  ::view-transition-new(gjs-editor-canvas),
+  ::view-transition-old(gjs-editor-source),
+  ::view-transition-new(gjs-editor-source),
+  ::view-transition-old(gjs-editor-resizer-left),
+  ::view-transition-new(gjs-editor-resizer-left) {
+    animation: none;
+  }
+}
+
+.code-editor {
+  display: grid;
+  /* grid-template-columns set inline in CodeEditorPanel from the split % */
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.code-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--border);
+}
+
+.code-editor-host {
+  height: 100%;
+  min-height: 0;
+}
+
+.code-editor-host.cm-editor {
+  height: 100%;
+}
+
+.preview-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: var(--pane-min);
+  max-width: var(--pane-max);
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.preview-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+
+.preview-title {
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.preview-compiling {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.badge {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  border-radius: 999px;
+}
+
+.badge-error {
+  background: #dc2626;
+}
+
+.badge-warn {
+  background: #d97706;
+}
+
+/* Centers the device-sized iframe and scrolls if it overflows. The inline
+ `width` from CodeEditorPanel drives the reflowing responsive preview. */
+.preview-stage {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+  background: var(--surface);
+}
+
+/* Device viewport: width is set inline per selected device. Transition the
+ size so desktop/mobile switches reflow smoothly instead of snapping. */
+.preview-frame {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #fff;
+  border: 0;
+  transition: width 0.1s ease;
+}
+
+/* A subtle bezel signals the narrower mobile viewport (no rounding, no inset
+ margins so the device-sized width is all that changes). */
+.preview-frame.is-mobile {
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.diagnostic-list {
+  flex: none;
+  max-height: 30%;
+  padding: 0;
+  margin: 0;
+  overflow: auto;
+  font-size: 12px;
+  list-style: none;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.diagnostic {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.diagnostic-msg {
+  color: var(--fg);
+}
+
+.diagnostic-error.diagnostic-msg {
+  color: #dc2626;
+}
+
+.diagnostic-warning.diagnostic-msg {
+  color: #d97706;
+}
+
+.diagnostic-error.diagnostic-msg {
+  color: #dc2626;
+}
+
+.diagnostic-warning.diagnostic-msg {
+  color: #d97706;
+}
+
+.diagnostic {
+  border-inline-start: 3px solid transparent;
+}
+
+.diagnostic-error {
+  border-inline-start-color: #dc2626;
+}
+
+.diagnostic-warning {
+  border-inline-start-color: #d97706;
+}
+
+.diagnostic-pos {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Left: tabbed Blocks / Layers. */
-.gjs-left {
+.left {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -389,7 +617,8 @@ body.nosel {
 
 .gjs-canvas {
   position: relative;
-  min-width: 0;
+  min-width: var(--pane-min);
+  max-width: var(--pane-max);
   overflow: hidden;
   background: var(--bg);
 }
@@ -434,32 +663,32 @@ body.nosel {
 }
 
 /* Right: Traits stacked over Styles. */
-.gjs-right {
+.right {
   min-width: 0;
   overflow: auto;
   background: var(--bg);
   border-inline-start: 1px solid var(--border);
 }
 
-.gjs-split-panel {
+.split-panel {
   min-height: 0;
   overflow: hidden;
 }
 
-.gjs-panel-body {
+.panel-body {
   min-height: 0;
   overflow: auto;
   background: var(--surface);
 }
 
-.gjs-tabs {
+.tabs {
   display: flex;
   flex: none;
   background: var(--bg-elev);
   border-bottom: 1px solid var(--border);
 }
 
-.gjs-tab {
+.tab {
   flex: 1;
   padding: 8px 4px;
   font-size: 12px;
@@ -472,23 +701,23 @@ body.nosel {
   border-bottom: 2px solid transparent;
 }
 
-.gjs-tab:hover {
+.tab:hover {
   color: var(--fg);
 }
 
-.gjs-tab.is-active {
+.tab.is-active {
   color: var(--accent);
   background: var(--surface);
   border-bottom-color: var(--accent);
 }
 
-.gjs-mount {
+.mount {
   height: 100%;
   overflow: auto;
   background: var(--surface);
 }
 
-.gjs-mount[hidden] {
+.mount[hidden] {
   display: none;
 }
 
@@ -502,9 +731,9 @@ html[data-theme='dark'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gjs-device-btn,
-  .gjs-tab,
-  .gjs-save {
+  .device-btn,
+  .tab,
+  .save {
     transition: none;
   }
 }

@@ -23,7 +23,7 @@
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "grapesjs": "^0.23.9",
-    "grapesjs-mjml": "^1.0.8",
+    "grapesjs-mjml": "file:./packages/grapesjs-mjml",
     "grapesjs-preset-webpage": "^1.0.3",
     "grapesjs-prosemirror": "^1.0.9",
     "multer": "^2.5.0",
