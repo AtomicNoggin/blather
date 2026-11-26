@@ -1,15 +1,23 @@
-import { TABS } from './constants';
+import { useTranslations } from '@/i18n';
 import { useEditor } from './EditorContext';
+import { TABS } from './constants';
 
 // Tabbed structure sidebar. Each tab toggles visibility of a persistent mount
 // div that GrapesJS populates once (Blocks/Layers managers are appended to the
 // DOM at init, so we keep the nodes mounted and just hide the inactive panel).
 export function LeftPanel() {
+  const t = useTranslations('editor.panels');
   const { tab, setTab } = useEditor();
+
+  const tabs = TABS.map(tab => ({
+    ...tab,
+    label: t(tab.id as 'blocks' | 'layers'),
+  }));
+
   return (
     <aside className="left" aria-label="Structure">
       <div className="tabs" role="tablist">
-        {TABS.map(t => (
+        {tabs.map(t => (
           <button
             key={t.id}
             type="button"

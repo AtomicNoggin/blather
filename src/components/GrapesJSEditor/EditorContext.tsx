@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useTranslations, LOCALES, useLocale } from '@/i18n';
 import grapesjs from 'grapesjs';
 import 'grapesjs/dist/css/grapes.min.css';
 import pluginWebpage from 'grapesjs-preset-webpage';
-import pluginMjml from 'grapesjs-mjml';
+import pluginMjml, { createEditorContext } from 'grapesjs-mjml';
 import pluginProsemirror from 'grapesjs-prosemirror';
 import { createTemplate, updateTemplate } from '@/lib/api';
 import { SAMPLE_MJML } from '../../../packages/mjml-code-editor/src/sample';
 import { DEVICES, STYLES_MOUNT, TRAITS_MOUNT } from './constants';
+import { readStoredEditorMode, storeEditorMode } from './modeSettings';
 import type {
   CodeEditorHandle,
   Device,
@@ -17,10 +19,6 @@ import type {
   Tab,
 } from './types';
 import { usePanelResizer } from './usePanelResizer';
-
-// Command registered by grapesjs-mjml (grapesjs-mjml/src/commands/index.ts:
-// cmdGetMjml) that returns the current document serialized back to MJML.
-const MJML_CODE_CMD = 'mjml-code';
 
 // Wrap a synchronous DOM/React update in the View Transitions API when the
 // browser supports it, so switching editor surfaces morphs instead of
@@ -54,7 +52,7 @@ interface EditorContextValue extends GrapesJSEditorProps {
   handleMode: (mode: EditorMode) => void;
   registerCodeHandle: (handle: CodeEditorHandle | null) => void;
   /** Read and clear the MJML staged for the code editor (used once on mount). */
-  takePendingCodeSource: () => string | null;
+  takePendingCodeSource: () => string;
 }
 
 const EditorContext = createContext<EditorContextValue | null>(null);
@@ -76,9 +74,14 @@ function clearBuiltInPanels(editor: GjsInstance) {
 
 export function EditorProvider(props: GrapesJSEditorProps & { children: React.ReactNode }) {
   const { templateId, templateName = 'Untitled', initialValue, onSaved, children } = props;
+  const locale = useLocale();
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<GjsInstance | null>(null);
+  // MJML load/retrieve wrapper from grapesjs-mjml. Normalizes self-closing
+  // tags and mirrors the plugin's own import/export path. Built from the raw
+  // grapesjs instance alongside instanceRef.
+  const editorCtxRef = useRef<ReturnType<typeof createEditorContext> | null>(null);
   const refreshEditor = () => instanceRef.current?.refresh();
   const { mainRef, leftHandleRef, rightHandleRef } = usePanelResizer(220, 288, refreshEditor);
 
@@ -87,23 +90,21 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
   const [status, setStatus] = useState('');
   const [tab, setTab] = useState<Tab>('blocks');
   const [device, setDevice] = useState<Device>('desktop');
-  const [mode, setMode] = useState<EditorMode>('basic');
+  const [mode, setMode] = useState<EditorMode>(() => readStoredEditorMode());
 
   // Imperative bridge to the code editor's controller, registered by
   // CodeEditorPanel while it is mounted. Null while in basic mode.
   const codeHandleRef = useRef<CodeEditorHandle | null>(null);
   // MJML captured from the basic editor when leaving it, consumed by
   // CodeEditorPanel on its next mount so it seeds from the freshest source.
-  const pendingCodeSourceRef = useRef<string | null>(null);
+  const pendingCodeSourceRef = useRef<string>(SAMPLE_MJML);
 
   const registerCodeHandle = (handle: CodeEditorHandle | null) => {
     codeHandleRef.current = handle;
   };
 
   const takePendingCodeSource = () => {
-    const value = pendingCodeSourceRef.current;
-    pendingCodeSourceRef.current = null;
-    return value;
+    return pendingCodeSourceRef.current;
   };
 
   useEffect(() => {
@@ -113,9 +114,12 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
       container: canvasRef.current,
       height: '100%',
       storageManager: false,
-      showOffsets: false,
       panels: { defaults: [] },
       deviceManager: { devices: DEVICES },
+      i18n: {
+        locale,
+        messages: { [locale]: LOCALES[locale].grapes },
+      },
       // The local grapesjs-mjml build bundles its own copy of GrapesJS's
       // type declarations, so its Plugin type is nominally distinct from the
       // host grapejs instance even though both resolve to the same runtime
@@ -140,26 +144,25 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
       styleManager: { appendTo: `#${STYLES_MOUNT}` },
       traitManager: { appendTo: `#${TRAITS_MOUNT}` },
       fromElement: true,
-    }) as unknown as GjsInstance;
-    clearBuiltInPanels(editor);
+    });
+    // Bridge grapesjs's Editor <-> grapesjs-mjml's (bundled, nominal) Editor
+    // gap the same way the plugin option above is bridged.
+    editorCtxRef.current = createEditorContext(
+      editor as unknown as Parameters<typeof createEditorContext>[0]
+    );
+    const gjs = editor as unknown as GjsInstance;
+    clearBuiltInPanels(gjs);
     // Ensure the canvas starts on desktop (explicit so it doesn't depend on DEVICES order).
-    editor.DeviceManager.select('desktop');
-    /* editor.on('load', () => {
-      const mjmlComponent = editor.getWrapper().findType('mjml')[0];
-      if (mjmlComponent) {
-        editor.Layers.setRoot(mjmlComponent);
-        console.log('set root', mjmlComponent);
-      }
-    }); */
-    instanceRef.current = editor;
+    gjs.DeviceManager.select('desktop');
+    instanceRef.current = gjs;
     setIsLoaded(true);
   }, []);
 
   useEffect(() => {
-    const editor = instanceRef.current;
+    const ctx = editorCtxRef.current;
     const source = initialValue ?? SAMPLE_MJML;
-    if (editor && typeof source === 'string') {
-      editor.setComponents(source);
+    if (ctx && typeof source === 'string') {
+      ctx.loadMjml(source);
     }
   }, [initialValue, isLoaded]);
 
@@ -172,17 +175,20 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
   // Before flipping, pull the LATEST MJML out of whichever surface is
   // active and hand it to the one we are entering, so neither ever shows a
   // stale document. Leaving basic: serialize the GrapesJS document via the
-  // mjml-code command and stage it for the code editor. Leaving code: push
-  // the typed source back into GrapesJS with setComponents and refresh the
-  // canvas.
+  // wrapper's getMjml() (mjml-code command + empty-tag collapsing) and stage
+  // it for the code editor. Leaving code: push the typed source back into
+  // GrapesJS with loadMjml() (self-closing expansion + MJML-aware parse) and
+  // refresh the canvas.
   const handleMode = (next: EditorMode) => {
     if (next === mode) return;
     const editor = instanceRef.current;
+    const ctx = editorCtxRef.current;
 
     if (next === 'code') {
-      if (editor) {
+      if (ctx) {
         try {
-          const mjml = editor.Commands.run(MJML_CODE_CMD);
+          const mjml = ctx.getMjml();
+          console.debug('from grapesJS\n\n', mjml);
           if (typeof mjml === 'string' && mjml.trim()) {
             pendingCodeSourceRef.current = mjml;
           }
@@ -191,17 +197,20 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
           // last source instead of blanking.
         }
       }
+      storeEditorMode('code');
       runViewTransition(() => setMode('code'));
       return;
     }
 
     // Entering basic mode: feed the code editor's current source back into
     // GrapesJS so the visual canvas reflects the edited MJML.
-    if (codeHandleRef.current && editor) {
+    if (codeHandleRef.current && ctx) {
       const source = codeHandleRef.current.getSource();
-      editor.setComponents(source);
-      editor.refresh();
+      console.debug('from codemirror\n\n', source);
+      ctx.loadMjml(source);
+      editor?.refresh();
     }
+    storeEditorMode('basic');
     runViewTransition(() => setMode('basic'));
   };
 

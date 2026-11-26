@@ -1,0 +1,73 @@
+export const en = {
+  common: {
+    loadingEditor: 'Loading editor…',
+    save: 'Save',
+    saving: 'Saving…',
+    untitled: 'Untitled',
+    yes: 'Yes',
+    no: 'No',
+    close: 'Close',
+  },
+  app: {
+    title: 'Blather - GrapesJS Builder',
+    subtitle: 'MJML + ProseMirror (Next.js + Node backend)',
+  },
+  theme: {
+    label: 'Theme',
+    aria: 'Color theme',
+    auto: 'Auto',
+    light: 'Light',
+    dark: 'Dark',
+  },
+  editor: {
+    modeLabel: 'Mode',
+    modeAria: 'Editor mode',
+    modes: {
+      basic: 'Basic Editor',
+      code: 'Code Editor',
+    },
+    canvasSizeAria: 'Canvas size',
+    desktop: 'Desktop preview',
+    mobile: 'Mobile preview',
+    resizeStructurePanel: 'Resize structure panel',
+    resizeInspectorPanel: 'Resize inspector panel',
+    panels: {
+      blocks: 'Blocks',
+      layers: 'Layers',
+      traits: 'Traits',
+      styles: 'Styles',
+    },
+  },
+  code: {
+    formatCode: 'Format Code',
+    indentSize: 'Indent size',
+    wrapLines: 'Wrap lines',
+    wrapTo: 'to',
+    wrapChars: 'chars',
+    showHtml: 'Show HTML',
+    hideHtml: 'Hide HTML',
+    showHtmlTitle: 'Show the compiled HTML pane',
+    hideHtmlTitle: 'Hide the compiled HTML pane',
+    compressHtml: 'Compress HTML',
+    copy: 'Copy to Clipboard',
+    copied: 'Copied!',
+    copyFailed: 'Copy failed',
+    copyTitle: 'Copy the HTML shown in this pane to the clipboard',
+    previewTitle: 'MJML preview',
+    status: {
+      clean: 'Compiled cleanly.',
+      error: 'Error',
+      warning: 'Warning',
+      crashed: 'Compile crashed: {message}',
+    },
+  },
+  grapes: {
+    keyMap: {},
+    panel: {
+      buttons: {
+        undo: 'Undo',
+        redo: 'Redo',
+      },
+    },
+  },
+} as const;

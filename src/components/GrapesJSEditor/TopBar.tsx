@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from '@/i18n';
 import { useEditor } from './EditorContext';
 import type { EditorMode } from './types';
 
-const MODE_OPTIONS: { id: EditorMode; label: string; icon: string }[] = [
-  { id: 'basic', label: 'Basic Editor', icon: 'fa-wand-magic-sparkles' },
-  { id: 'code', label: 'Code Editor', icon: 'fa-code' },
-];
-
-// Bootstrap color-mode style dropdown, mirroring ThemeSwitch, that flips the
-// active editor surface. Choosing a mode routes through the provider's
-// handleMode, which syncs the latest MJML between editors before switching.
 function ModeMenu() {
+  const t = useTranslations('editor');
   const { mode, handleMode } = useEditor();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+
+  const MODE_OPTIONS: { id: EditorMode; label: string; icon: string }[] = [
+    { id: 'basic', label: t('modes.basic'), icon: 'fa-wand-magic-sparkles' },
+    { id: 'code', label: t('modes.code'), icon: 'fa-code' },
+  ];
 
   useEffect(() => {
     if (!open) return;
@@ -41,14 +40,14 @@ function ModeMenu() {
         className="theme-toggle"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Editor mode"
+        aria-label={t('modeAria')}
         onClick={() => setOpen(o => !o)}
         onKeyDown={e => {
           if (e.key === 'Escape') setOpen(false);
         }}
       >
         <i className={`fa-solid ${currentIcon} theme-toggle-icon`} aria-hidden="true" />
-        <span>Mode</span>
+        <span>{t('modeLabel')}</span>
         <i className="fa-solid fa-angle-down theme-caret" aria-hidden="true" />
       </button>
 
@@ -75,6 +74,8 @@ function ModeMenu() {
 }
 
 export function TopBar() {
+  const t = useTranslations('editor');
+  const commonT = useTranslations('common');
   const { templateName, status, device, handleDevice, saving, isLoaded, handleSave } = useEditor();
   return (
     <header className="topbar">
@@ -84,13 +85,13 @@ export function TopBar() {
         {status && <span className="status">{status}</span>}
       </div>
 
-      <div className="device-group" role="group" aria-label="Canvas size">
+      <div className="device-group" role="group" aria-label={t('canvasSizeAria')}>
         <button
           type="button"
           className={`device-btn${device === 'desktop' ? ' is-active' : ''}`}
           aria-pressed={device === 'desktop'}
-          aria-label="Desktop preview"
-          title="Desktop preview"
+          aria-label={t('desktop')}
+          title={t('desktop')}
           onClick={() => handleDevice('desktop')}
         >
           <i className="fa-solid fa-desktop" aria-hidden="true" />
@@ -99,8 +100,8 @@ export function TopBar() {
           type="button"
           className={`device-btn${device === 'mobile' ? ' is-active' : ''}`}
           aria-pressed={device === 'mobile'}
-          aria-label="Mobile preview"
-          title="Mobile preview"
+          aria-label={t('mobile')}
+          title={t('mobile')}
           onClick={() => handleDevice('mobile')}
         >
           <i className="fa-solid fa-mobile-screen-button" aria-hidden="true" />
@@ -108,7 +109,7 @@ export function TopBar() {
       </div>
 
       <button onClick={handleSave} disabled={saving || !isLoaded} className="save">
-        {saving ? 'Saving…' : 'Save'}
+        {saving ? commonT('saving') : commonT('save')}
       </button>
     </header>
   );

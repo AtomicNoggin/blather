@@ -1,5 +1,6 @@
 import './globals.css';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
+import { LocaleProvider } from '@/i18n';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -11,7 +12,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
  Served from /public so all.min.css's../webfonts/* paths resolve. */}
         <link rel="stylesheet" href="/fontawesome/css/all.min.css" />
       </head>
-      <body>{children}</body>
+      <body>
+        <LocaleProvider>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }

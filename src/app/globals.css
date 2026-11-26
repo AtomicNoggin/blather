@@ -417,13 +417,46 @@ body.nosel {
   view-transition-name: gjs-editor-resizer-left;
 }
 
-/* Target the transition groups by their generated pseudo-class names. */
+/* Vertical-only morph: paired surfaces scale along the Y axis instead of
+ the default horizontal (scale-X) stretch. Keyframes transform only scaleY,
+ so the transition resizes vertically. Anchor both snapshots to the top edge
+ so the grow/shrink reads as a downward reveal. */
+@keyframes vt-scale-y-out {
+  to {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+@keyframes vt-scale-y-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
 ::view-transition-old(gjs-editor-canvas),
-::view-transition-new(gjs-editor-canvas),
 ::view-transition-old(gjs-editor-source),
-::view-transition-new(gjs-editor-source),
 ::view-transition-old(gjs-editor-resizer-left),
+::view-transition-new(gjs-editor-canvas),
+::view-transition-new(gjs-editor-source),
 ::view-transition-new(gjs-editor-resizer-left) {
+  transform-origin: top center;
+}
+
+::view-transition-old(gjs-editor-canvas),
+::view-transition-old(gjs-editor-source),
+::view-transition-old(gjs-editor-resizer-left) {
+  animation-name: vt-scale-y-out;
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+::view-transition-new(gjs-editor-canvas),
+::view-transition-new(gjs-editor-source),
+::view-transition-new(gjs-editor-resizer-left) {
+  animation-name: vt-scale-y-in;
   animation-duration: 250ms;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   animation-fill-mode: both;
@@ -449,22 +482,98 @@ body.nosel {
 }
 
 .code-pane {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   background: var(--surface);
   border-inline-end: 1px solid var(--border);
 }
 
-.code-editor-host {
-  height: 100%;
-  min-height: 0;
+/* Format toolbar pinned above the CodeMirror source. Fixed height so the
+ editor host below claims the remaining vertical space via flex. */
+.code-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
 }
 
-.code-editor-host.cm-editor {
-  height: 100%;
+.code-toolbar-field {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
 }
+
+.code-toolbar-field input[type='number'] {
+  width: 64px;
+  padding: 3px 6px;
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.code-toolbar-field input[type='number']:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.code-toolbar-check {
+  color: var(--fg);
+}
+
+/* One-line compile summary under the toolbar. Mirrors the playground's
+ diagnostics readout: green when the MJML compiled cleanly, amber/red when it
+ produced a warning/error. A fixed-height strip so the CodeMirror editor below
+ keeps its size while the line clears to blank mid-typing (no vertical jump). */
+.compile-status {
+  flex: none;
+  min-height: 25px;
+  padding: 4px 12px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.compile-status-clean {
+  color: #16a34a;
+}
+
+.compile-status-warn {
+  color: #d97706;
+}
+
+.compile-status-err {
+  color: #dc2626;
+}
+
+/* Blank (typing) state: the reserved strip simply holds no visible text. */
+.compile-status-blank {
+  color: transparent;
+}
+
+.code-editor-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Fill/scroll is handled by the fillHeightTheme applied inside the CodeMirror host factory (it sizes the editor root and lets its scroller scroll). */
 
 .preview-pane {
   display: flex;
@@ -736,4 +845,81 @@ html[data-theme='dark'] {
   .save {
     transition: none;
   }
+}
+
+/* ---- Compiled-HTML sub-pane (Show / Hide HTML) ----
+ The MJML editor normally fills the whole code pane. Toggling HTML turns the
+ stack into a two-row grid: editor (top), a drag bar, then the read-only
+ compiled-HTML view (bottom). Row heights come inline from CodeEditorPanel. */
+.code-stack {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* Push the Show/Hide HTML button to the far right of the toolbar. */
+.code-toolbar-spacer {
+  margin-left: auto;
+}
+
+.code-resizer-v {
+  position: relative;
+  min-width: 0;
+  cursor: row-resize;
+  background: var(--resizer-bg);
+  touch-action: none;
+}
+
+.code-resizer-v::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 2px;
+  content: '';
+  background: var(--resizer-grip);
+  border-radius: 1px;
+  transform: translate(-50%, -50%);
+}
+
+.code-resizer-v:hover::before,
+.code-resizer-v:focus-visible::before {
+  background: var(--accent);
+}
+
+.code-resizer-v:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Read-only HTML sub-pane: the CodeMirror host fills it and scrolls internally.
+ CodeMirror sizing/scroll comes from fillHeightTheme in the host factory. */
+.html-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+/* Thin header bar for the read-only HTML pane: holds the Compress HTML
+ toggle directly under the vertical resizer, above the editor host (which
+ stays flex:1 and fills the remaining height). */
+.html-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+
+.html-editor-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }

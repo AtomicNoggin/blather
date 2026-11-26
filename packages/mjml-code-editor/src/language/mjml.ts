@@ -13,6 +13,12 @@
 
 import { StreamLanguage, HighlightStyle } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
+// Authoritative per-tag attribute registry, codegen'd from mjml-preset-core
+// (see packages/grapesjs-mjml/scripts/genSchema.ts). Consumed from source so
+// autocomplete always matches the installed MJML version; the deep subpath is
+// allowed because grapesjs-mjml publishes no `exports` map, and it pulls only
+// the pure-data schema (never the DOM-coupled plugin runtime).
+import { getAllowedAttributes, MJML_TAG_ATTRIBUTES } from 'grapesjs-mjml/src/schema';
 
 const TAG_NAME_RE = /[a-zA-Z][a-zA-Z0-9-]*/;
 const ATTR_NAME_RE = /[a-zA-Z_:][-a-zA-Z0-9_.:]+/;
@@ -151,11 +157,26 @@ function tagOptions(): any[] {
   });
 }
 
-function attrOptions(): any[] {
-  return [
-    ...COMMON_ATTRS.map(label => ({ label, type: 'attribute' })),
-    ...HEAD_ATTRS.map(label => ({ label, type: 'variable' })),
-  ];
+/* Explicit escape hatch: the de-duplicated union across every tag in the
+ * codegen'd registry. Used for unknown/in-progress tags and on an explicit
+ * (ctrl-space) trigger so nothing is ever lost versus the old flat list. */
+const FULL_ATTR_UNION: string[] = (() => {
+  const set = new Set<string>();
+  for (const list of Object.values(MJML_TAG_ATTRIBUTES)) {
+    for (const attr of list) set.add(attr);
+  }
+  /* Preserve the hand-curated structural attrs (head-only keys like
+   * content/hreflang/media/name/title that the preset omits) too. */
+  for (const attr of [...COMMON_ATTRS, ...HEAD_ATTRS]) set.add(attr);
+  return Array.from(set).sort();
+})();
+
+/* Per-tag attribute suggestions. Legal attributes come from the authoritative
+ * MJML registry via getAllowedAttributes(); unknown / partially typed tags fall
+ * back to the full union. */
+function attrOptions(tag: string | undefined, explicit: boolean): any[] {
+  const attrs = (!explicit && tag && getAllowedAttributes(tag)) || FULL_ATTR_UNION;
+  return attrs.map(label => ({ label, type: 'attribute' }));
 }
 
 function closeTagOptions(): any[] {
@@ -185,13 +206,14 @@ function completeMjml(context: any) {
   }
 
   /* Attribute name inside a tag: <mj-text font| */
-  const inAttr = /<[\w-]+[^<>"']*?\s+([\w-:]*)$/.exec(textBefore);
+  const inAttr = /<([\w-]+)[^<>"']*?\s+([\w-:]*)$/.exec(textBefore);
   if (inAttr) {
-    const partial = inAttr[1];
-    if (!partial && !context.explicit) return null;
+    const tag = inAttr[1];
+    const partial = inAttr[2];
+
     return {
       from: context.pos - partial.length,
-      options: attrOptions(),
+      options: attrOptions(tag, context.explicit),
       validFor: /^[\w:-]*$/,
     };
   }
