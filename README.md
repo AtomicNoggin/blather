@@ -63,12 +63,20 @@ npm run dev
 
 4. Open [http://localhost:3000](http://localhost:3000) in your browser to see the application.
 
+### Offline email storage
+
+The offline email storage module saves settings and MJML together in IndexedDB
+on this device. The image is stored as a URL, not downloaded. Data is not
+synchronized or backed up and can be removed by clearing site data. The module
+is not yet connected to the UI.
+
 ## Scripts
 
 - `npm run dev` - Start development server
 - `npm run build` - Build for production
 - `npm start` - Start production server
 - `npm run lint` - Run ESLint
+- `npm run test:offline` - Run IndexedDB storage tests (Node.js 22.18 or later)
 
 ## API Endpoints
 
