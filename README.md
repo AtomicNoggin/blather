@@ -37,19 +37,31 @@ blather/
 
 ### Installation
 
-1. Install dependencies:
+1. Clone the [ProseMirror fork](https://github.com/AtomicNoggin/grapesjs-prosemirror)
+   alongside Blather as `../grapesjs-prosemirror`. The
+   `packages/grapesjs-prosemirror` link resolves to that sibling checkout.
+   Install its dependencies and build it:
+
+```bash
+cd ../grapesjs-prosemirror
+npm install --no-package-lock
+npm run build
+cd ../blather
+```
+
+2. Install Blather's dependencies:
 
 ```bash
 npm install
 ```
 
-2. Start the development server:
+3. Start the development server:
 
 ```bash
 npm run dev
 ```
 
-3. Open [http://localhost:3000](http://localhost:3000) in your browser to see the application.
+4. Open [http://localhost:3000](http://localhost:3000) in your browser to see the application.
 
 ## Scripts
 
