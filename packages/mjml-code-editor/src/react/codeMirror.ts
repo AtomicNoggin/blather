@@ -21,7 +21,7 @@ const fillHeightTheme = EditorView.theme({
   '.cm-scroller': { overflow: 'auto' },
   '.cm-content': { minHeight: '0' },
 });
-import { EditorState } from '@codemirror/state';
+import { EditorState, Transaction, type Extension } from '@codemirror/state';
 import { syntaxHighlighting } from '@codemirror/language';
 import { indentWithTab } from '@codemirror/commands';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -29,10 +29,12 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { html } from '@codemirror/lang-html';
 
 import { mjmlLanguage, mjmlHighlightStyle } from '../language/index';
+import { formatLockedHead } from './lockedHead';
 
 export interface CodeMirrorHost {
   getValue(): string;
   setValue(value: string): void;
+  setFormattedValue(value: string): void;
   focus(): void;
   destroy(): void;
 }
@@ -54,10 +56,18 @@ export interface CreateCodeMirrorOptions {
    * compiled-HTML view so it isn't mis-parsed as MJML.
    */
   language?: 'mjml' | 'html';
+  extensions?: Extension;
 }
 
 export function createCodeMirrorHost(options: CreateCodeMirrorOptions): CodeMirrorHost {
-  const { parent, initialDoc = '', onChange, readOnly = false, language = 'mjml' } = options;
+  const {
+    parent,
+    initialDoc = '',
+    onChange,
+    readOnly = false,
+    language = 'mjml',
+    extensions = [],
+  } = options;
 
   const updateListener = EditorView.updateListener.of(update => {
     if (update.docChanged && onChange) onChange(update.state.doc.toString());
@@ -77,6 +87,7 @@ export function createCodeMirrorHost(options: CreateCodeMirrorOptions): CodeMirr
         oneDark,
         fillHeightTheme,
         ...languageExt,
+        extensions,
         keymap.of([indentWithTab]),
         EditorView.lineWrapping,
         updateListener,
@@ -87,7 +98,21 @@ export function createCodeMirrorHost(options: CreateCodeMirrorOptions): CodeMirr
   return {
     getValue: () => view.state.doc.toString(),
     setValue: value =>
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } }),
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: value },
+        annotations: Transaction.addToHistory.of(false),
+        filter: false,
+      }),
+    setFormattedValue: value => {
+      if (value === view.state.doc.toString()) return;
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: value },
+        annotations: formatLockedHead.of(true),
+      });
+      if (view.state.doc.toString() !== value) {
+        throw new Error('Formatting would change locked head content');
+      }
+    },
     focus: () => view.focus(),
     destroy: () => view.destroy(),
   };

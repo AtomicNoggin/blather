@@ -1,3 +1,5 @@
+import type { OfflineEmail } from '@/lib/offlineEmails';
+
 export interface GjsPanel {
   [key: string]: unknown;
 }
@@ -14,13 +16,13 @@ export interface GjsInstance {
   DeviceManager: { select(id: string): void };
   Commands: { run(id: string): string };
   refresh(): void;
+  destroy(): void;
 }
 
 export interface GrapesJSEditorProps {
-  templateId?: number;
-  templateName?: string;
-  initialValue?: string;
-  onSaved?: () => void;
+  email: OfflineEmail;
+  isNew: boolean;
+  onExit: () => void;
 }
 
 export type Tab = 'blocks' | 'layers';

@@ -5,11 +5,16 @@ import { useTranslations } from '@/i18n';
 import { createMjmlEditorController } from '../../../packages/mjml-code-editor/src/controller';
 import { buildPreviewDocument } from '../../../packages/mjml-code-editor/src/preview';
 import { createCodeMirrorHost } from '../../../packages/mjml-code-editor/src/react/codeMirror';
+import {
+  lockHeadElements,
+  preserveLockedHead,
+} from '../../../packages/mjml-code-editor/src/react/lockedHead';
 import { DEVICE_PRESETS } from '../../../packages/mjml-code-editor/src/types';
 import type { CompileResult, EditorDiagnostic } from '../../../packages/mjml-code-editor/src/types';
 import { SAMPLE_MJML } from '../../../packages/mjml-code-editor/src/sample';
 
 import { useEditor } from './EditorContext';
+import { EditorToolbar } from './EditorToolbar';
 import { minifyHtml } from '../../lib/htmlMinifier';
 import type { CodeEditorHandle } from './types';
 
@@ -76,6 +81,10 @@ function beautifyHtml(src: string, s: CodeEditorSettings): string {
     max_preserve_newlines: 0, // eslint-disable-line camelcase
     preserve_newlines: false, // eslint-disable-line camelcase
   });
+}
+
+function beautifyMjml(src: string, settings: CodeEditorSettings): string {
+  return preserveLockedHead(src, beautifyHtml(src, settings));
 }
 
 // Fail-open minify for the compiled-HTML source view. The minifier's contract
@@ -169,6 +178,7 @@ export function CodeEditorPanel() {
   // moment the user types; repopulated by the next settled compile. See
   // summarizeCompile / the compiled + error subscriptions below.
   const [compileStatus, setCompileStatus] = useState<CompileStatus>({ kind: 'blank' });
+  const [formatError, setFormatError] = useState('');
   // Beautified compiled HTML mirrored into the read-only lower code view
   // whenever the Show HTML split is active. Also seeds that view on mount.
   const [htmlSrc, setHtmlSrc] = useState('');
@@ -236,10 +246,17 @@ export function CodeEditorPanel() {
     const view = viewRef.current;
     const controller = controllerRef.current;
     if (!view || !controller) return;
-    const formatted = beautifyHtml(view.getValue(), settingsRef.current);
-    view.setValue(formatted);
-    controller.setSource(formatted);
-    controller.refresh();
+    try {
+      const formatted = beautifyMjml(view.getValue(), settingsRef.current);
+      view.setFormattedValue(formatted);
+      controller.setSource(formatted);
+      controller.refresh();
+      setFormatError('');
+    } catch (error) {
+      setFormatError(
+        t('formatError', { message: error instanceof Error ? error.message : String(error) })
+      );
+    }
   };
 
   useEffect(() => {
@@ -248,14 +265,15 @@ export function CodeEditorPanel() {
 
     // Seed from the MJML captured when we left the basic editor, else sample.
     const fmt = settingsRef.current;
-    let initialSource = beautify.html(takePendingCodeSource() ?? '', {
-      indent_size: fmt.indentSize, // eslint-disable-line camelcase
-      wrap_attributes_indent_size: fmt.indentSize, // eslint-disable-line camelcase
-      wrap_line_length: fmt.wrapLines ? fmt.wrapLength : 0, // eslint-disable-line camelcase
-      max_preserve_newlines: 0,
-      preserve_newlines: false,
-    });
-    console.debug('initial source', initialSource);
+    const source = takePendingCodeSource() ?? '';
+    let initialSource = source;
+    try {
+      initialSource = beautifyMjml(source, fmt);
+    } catch (error) {
+      setFormatError(
+        t('formatError', { message: error instanceof Error ? error.message : String(error) })
+      );
+    }
     const controller = createMjmlEditorController({
       initialSource,
       debounceMs: 300,
@@ -266,6 +284,7 @@ export function CodeEditorPanel() {
     const view = createCodeMirrorHost({
       parent: mount,
       initialDoc: initialSource,
+      extensions: lockHeadElements(t('lockedHead')),
       // User keystrokes feed the controller AND blank the summary line so it
       // only reappears once the debounced compile settles (see 'compiled').
       onChange: src => {
@@ -447,6 +466,7 @@ export function CodeEditorPanel() {
       style={{ gridTemplateColumns: `minmax(0, ${splitPct}%) 8px minmax(0, 1fr)` }}
     >
       <div className="code-pane">
+        <EditorToolbar />
         <div className="code-toolbar">
           <button type="button" className="btn" onClick={formatCode}>
             {t('formatCode')}
@@ -507,6 +527,12 @@ export function CodeEditorPanel() {
             {showHtml ? t('hideHtml') : t('showHtml')}
           </button>
         </div>
+
+        {formatError && (
+          <div className="compile-status compile-status-err" role="alert">
+            {formatError}
+          </div>
+        )}
 
         <div
           className={`compile-status compile-status-${compileStatus.kind}`}

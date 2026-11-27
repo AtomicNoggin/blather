@@ -21,6 +21,7 @@ so these rules win. */
   --accent: #4f46e5;
   --accent-hover: #4338ca;
   --accent-fg: #ffffff;
+  --warning: #9a3412;
   --resizer-bg: #1f2937;
   --resizer-grip: #9ca3af;
   --shadow: 0 1px 2px rgb(0 0 0 / 8%);
@@ -38,6 +39,7 @@ html[data-theme='dark'] {
   --accent: #6366f1;
   --accent-hover: #818cf8;
   --accent-fg: #ffffff;
+  --warning: #fdba74;
   --resizer-bg: #334155;
   --resizer-grip: #64748b;
   --shadow: 0 1px 2px rgb(0 0 0 / 40%);
@@ -113,6 +115,193 @@ body.nosel {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+}
+
+.email-settings {
+  max-width: 720px;
+}
+
+.email-list,
+.email-settings {
+  max-height: 100%;
+  padding: 24px;
+  margin-inline: auto;
+  overflow: auto;
+}
+
+.email-list-header,
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.editor-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.save-actions,
+.version-menu {
+  position: relative;
+}
+
+.save-actions {
+  display: flex;
+}
+
+.save-primary {
+  border-radius: 6px 0 0 6px;
+}
+
+.save-toggle {
+  padding-inline: 10px;
+  border-left: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 0 6px 6px 0;
+}
+
+.version-list {
+  right: auto;
+  left: 0;
+  width: max-content;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.version-empty {
+  padding: 8px;
+  color: var(--muted);
+}
+
+.email-list-header {
+  justify-content: space-between;
+}
+
+.email-list > p {
+  margin-block: 16px;
+}
+
+.email-table-scroll {
+  overflow-x: auto;
+}
+
+.email-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 14px;
+}
+
+.email-table th,
+.email-table td {
+  padding: 10px 12px;
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.email-table th {
+  color: var(--muted);
+}
+
+.email-table-name,
+.email-table-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.email-table-name {
+  min-width: 180px;
+  justify-content: space-between;
+}
+
+.email-table-name > i,
+.email-table-date > i {
+  color: var(--muted);
+}
+
+.email-name-link {
+  color: var(--accent);
+  text-align: start;
+  text-decoration: underline;
+}
+
+.email-name-link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.email-settings {
+  width: 100%;
+}
+
+.email-settings label {
+  display: grid;
+  gap: 4px;
+  margin-block: 16px;
+}
+
+.email-settings-field {
+  display: grid;
+  gap: 4px;
+  margin-block: 16px;
+}
+
+.email-settings .email-settings-field label {
+  display: block;
+  margin: 0;
+}
+
+.email-guidance {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.email-guidance-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.email-guidance .email-guidance-warning {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.email-settings input,
+.email-settings textarea,
+.email-settings select {
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.email-settings label span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.code-editor-container {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.code-editor-container[hidden],
+.device-group[hidden] {
+  display: none;
 }
 
 /* Shared button used in the header. */
@@ -198,6 +387,16 @@ body.nosel {
 
 .theme-option:hover {
   background: var(--bg-elev);
+}
+
+.theme-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.mode-menu-separator {
+  margin: 4px 0;
+  border-top: 1px solid var(--border);
 }
 
 .theme-option[aria-checked='true'] {
@@ -313,6 +512,25 @@ body.nosel {
   min-width: 0;
 }
 
+.topbar-back {
+  flex: none;
+  padding: 6px 0;
+  color: var(--accent);
+  text-transform: uppercase;
+  background: transparent;
+  border: 0;
+}
+
+.topbar-back:hover:not(:disabled) {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.topbar-back:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .filename {
   overflow: hidden;
   font-size: 14px;
@@ -390,6 +608,11 @@ body.nosel {
 .mode-menu > .theme-list {
   right: auto;
   left: 0;
+  width: max-content;
+}
+
+.mode-menu .theme-option {
+  white-space: nowrap;
 }
 
 .main[hidden] {
@@ -726,6 +949,8 @@ body.nosel {
 
 .gjs-canvas {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: var(--pane-min);
   max-width: var(--pane-max);
   overflow: hidden;
@@ -733,8 +958,9 @@ body.nosel {
 }
 
 .gjs-canvas-inner {
+  flex: 1;
   width: 100%;
-  height: 100%;
+  min-height: 0;
 }
 
 /* Draggable separators. The 8px grid track is the hit area; the bar is a

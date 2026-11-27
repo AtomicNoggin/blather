@@ -63,12 +63,34 @@ npm run dev
 
 4. Open [http://localhost:3000](http://localhost:3000) in your browser to see the application.
 
-### Offline email storage
+### Offline emails
 
-The offline email storage module saves settings and MJML together in IndexedDB
-on this device. The image is stored as a URL, not downloaded. Data is not
-synchronized or backed up and can be removed by clearing site data. The module
-is not yet connected to the UI.
+Create an email from the offline list, then select Save Changes in settings to
+save it and enter the editor. Save Changes in the editor creates a new MJML
+version. Save & Close saves and returns to the list. The editor's Previous
+versions menu can load an older version into the draft; save it to create a
+new version. Saving settings updates the latest stored version's metadata
+without saving unsaved editor-body changes.
+
+The database schema changed without migration. Delete the old `blather`
+IndexedDB database in browser developer tools before using this version.
+The temporary user ID in local storage will be replaced by authentication and
+is not a security boundary. Data stays in this browser on this device; it is
+not synchronized or backed up. The summary image is stored as a URL, not
+downloaded.
+
+Editing the title, summary, or image URL updates the MJML head and its Open
+Graph and Twitter metadata. The email language sets the MJML root's `lang` and,
+when available, `dir` attributes; selecting (none) removes both.
+Add email language tags to
+`src/lib/emailLocales.ts` with their text direction; this list is separate from
+application UI translations.
+In the code editor, direct `mj-title`, `mj-preview`, and `mj-raw` children of
+`mj-head` are read-only; title and preview can be changed in email settings.
+Lines containing these elements show a lock icon in place of their line number.
+Formatting can adjust their markup when it preserves the content; otherwise
+those elements retain their original formatting.
+Title and preview length recommendations are advisory and do not prevent saving.
 
 ## Scripts
 
@@ -77,6 +99,7 @@ is not yet connected to the UI.
 - `npm start` - Start production server
 - `npm run lint` - Run ESLint
 - `npm run test:offline` - Run IndexedDB storage tests (Node.js 22.18 or later)
+- `npm run test:metadata` - Run MJML metadata tests (Node.js 22.18 or later)
 
 ## API Endpoints
 

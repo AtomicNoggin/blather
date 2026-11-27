@@ -9,9 +9,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test:offline": "node --test src/lib/offlineEmails.test.mts",
+    "test:editor-changes": "node --test src/components/GrapesJSEditor/emailChanges.test.mts",
+    "test:metadata": "node --test src/lib/emailMetadata.test.mts",
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
-    "prepare": "husky",
-    "test:offline": "node --test src/lib/offlineEmails.test.mts"
+    "prepare": "husky"
   },
   "dependencies": {
     "@types/cors": "^2.8.19",
@@ -27,6 +29,7 @@
     "grapesjs-mjml": "file:./packages/grapesjs-mjml",
     "grapesjs-preset-webpage": "^1.0.3",
     "grapesjs-prosemirror": "file:./packages/grapesjs-prosemirror",
+    "htmlparser2": "^8.0.2",
     "js-beautify": "1.14.6",
     "multer": "^2.5.0",
     "next": "^16.4.6",

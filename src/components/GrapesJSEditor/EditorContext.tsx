@@ -5,10 +5,18 @@ import 'grapesjs/dist/css/grapes.min.css';
 import pluginWebpage from 'grapesjs-preset-webpage';
 import pluginMjml, { createEditorContext } from 'grapesjs-mjml';
 import pluginProsemirror from 'grapesjs-prosemirror';
-import { createTemplate, updateTemplate } from '@/lib/api';
-import { SAMPLE_MJML } from '../../../packages/mjml-code-editor/src/sample';
+import {
+  listMjmlVersions,
+  loadOfflineEmail,
+  saveEmailSettings,
+  saveOfflineEmail,
+  type EmailSettings,
+  type MjmlRecord,
+} from '@/lib/offlineEmails';
+import { updateEmailLocale, updateEmailMetadata } from '@/lib/emailMetadata';
 import { DEVICES, STYLES_MOUNT, TRAITS_MOUNT } from './constants';
 import { readStoredEditorMode, storeEditorMode } from './modeSettings';
+import { EmailChanges } from './emailChanges';
 import type {
   CodeEditorHandle,
   Device,
@@ -46,9 +54,18 @@ interface EditorContextValue extends GrapesJSEditorProps {
   tab: Tab;
   device: Device;
   mode: EditorMode;
+  settings: EmailSettings;
+  showSettings: boolean;
+  canEdit: boolean;
+  versions: MjmlRecord[];
+  loadingVersions: boolean;
+  setSettings: (settings: EmailSettings) => void;
+  openSettings: () => void;
+  loadVersions: (all: boolean) => Promise<void>;
+  restoreVersion: (version: number) => Promise<void>;
   setTab: (tab: Tab) => void;
   handleDevice: (device: Device) => void;
-  handleSave: () => void;
+  handleSave: (close?: boolean) => Promise<void>;
   handleMode: (mode: EditorMode) => void;
   registerCodeHandle: (handle: CodeEditorHandle | null) => void;
   /** Read and clear the MJML staged for the code editor (used once on mount). */
@@ -72,9 +89,14 @@ function clearBuiltInPanels(editor: GjsInstance) {
   panels.forEach(panel => editor.Panels.removePanel(panel));
 }
 
+function applySettings(source: string, settings: EmailSettings): string {
+  return updateEmailLocale(updateEmailMetadata(source, settings), settings.locale);
+}
+
 export function EditorProvider(props: GrapesJSEditorProps & { children: React.ReactNode }) {
-  const { templateId, templateName = 'Untitled', initialValue, onSaved, children } = props;
+  const { email, isNew, onExit, children } = props;
   const locale = useLocale();
+  const t = useTranslations('emails');
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<GjsInstance | null>(null);
@@ -91,16 +113,28 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
   const [tab, setTab] = useState<Tab>('blocks');
   const [device, setDevice] = useState<Device>('desktop');
   const [mode, setMode] = useState<EditorMode>(() => readStoredEditorMode());
+  const [settings, setSettingsState] = useState<EmailSettings>(email.settings.content);
+  const [showSettings, setShowSettings] = useState(isNew);
+  const [canEdit, setCanEdit] = useState(!isNew);
+  const [versions, setVersions] = useState<MjmlRecord[]>([]);
+  const [loadingVersions, setLoadingVersions] = useState(false);
+  const savedEmailRef = useRef(email);
+  const settingsRef = useRef(settings);
+  const savingRef = useRef(false);
 
   // Imperative bridge to the code editor's controller, registered by
   // CodeEditorPanel while it is mounted. Null while in basic mode.
   const codeHandleRef = useRef<CodeEditorHandle | null>(null);
   // MJML captured from the basic editor when leaving it, consumed by
   // CodeEditorPanel on its next mount so it seeds from the freshest source.
-  const pendingCodeSourceRef = useRef<string>(SAMPLE_MJML);
+  const pendingCodeSourceRef = useRef<string>(email.mjml.content);
+  const visualMetadataRef = useRef<EmailSettings | null>(null);
+  const visualLocaleRef = useRef<string | null>(null);
+  const changesRef = useRef(new EmailChanges(isNew, email.settings.content));
 
   const registerCodeHandle = (handle: CodeEditorHandle | null) => {
     codeHandleRef.current = handle;
+    if (handle) changesRef.current.setBaseline('code', handle.getSource());
   };
 
   const takePendingCodeSource = () => {
@@ -145,6 +179,13 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
       traitManager: { appendTo: `#${TRAITS_MOUNT}` },
       fromElement: true,
     });
+    // Head-only components have no canvas output; default text corrupts imports.
+    for (const type of ['mj-title', 'mj-preview']) {
+      editor.Components.addType(type, {
+        model: { defaults: { content: '' } },
+        view: { attributes: { style: 'display: none;' }, getTemplateFromMjml: () => '' },
+      });
+    }
     // Bridge grapesjs's Editor <-> grapesjs-mjml's (bundled, nominal) Editor
     // gap the same way the plugin option above is bridged.
     editorCtxRef.current = createEditorContext(
@@ -156,19 +197,88 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
     gjs.DeviceManager.select('desktop');
     instanceRef.current = gjs;
     setIsLoaded(true);
+    return () => {
+      gjs.destroy();
+      instanceRef.current = null;
+      editorCtxRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
     const ctx = editorCtxRef.current;
-    const source = initialValue ?? SAMPLE_MJML;
+    const source = email.mjml.content;
     if (ctx && typeof source === 'string') {
       ctx.loadMjml(source);
+      changesRef.current.setBaseline('basic', ctx.getMjml());
     }
-  }, [initialValue, isLoaded]);
+  }, [email.mjml.content, isLoaded]);
+
+  useEffect(() => {
+    if (!showSettings && mode === 'basic') instanceRef.current?.refresh();
+  }, [showSettings, mode]);
 
   const handleDevice = (next: Device) => {
     setDevice(next);
     instanceRef.current?.DeviceManager.select(next);
+  };
+
+  const currentSource = (currentMode: EditorMode): string => {
+    if (currentMode === 'code') {
+      return codeHandleRef.current?.getSource() ?? pendingCodeSourceRef.current;
+    }
+    const ctx = editorCtxRef.current;
+    if (!ctx) throw new Error('Editor is not ready');
+    const source = ctx.getMjml();
+    const withMetadata = visualMetadataRef.current
+      ? updateEmailMetadata(source, visualMetadataRef.current)
+      : source;
+    return visualLocaleRef.current !== null
+      ? updateEmailLocale(withMetadata, visualLocaleRef.current)
+      : withMetadata;
+  };
+
+  const setSettings = (next: EmailSettings) => {
+    if (savingRef.current) return;
+    const metadataChanged =
+      next.title !== settings.title ||
+      next.summary !== settings.summary ||
+      next.summaryImage !== settings.summaryImage;
+    const localeChanged = next.locale !== settings.locale;
+    if (metadataChanged || localeChanged) {
+      try {
+        let source = currentSource(mode);
+        if (metadataChanged) source = updateEmailMetadata(source, next);
+        if (localeChanged) source = updateEmailLocale(source, next.locale);
+        if (mode === 'code') {
+          if (codeHandleRef.current) codeHandleRef.current.setSource(source);
+          else pendingCodeSourceRef.current = source;
+        } else {
+          if (metadataChanged) visualMetadataRef.current = next;
+          if (localeChanged) visualLocaleRef.current = next.locale;
+        }
+        setStatus('');
+      } catch (err) {
+        setStatus(
+          t('metadataError', { message: err instanceof Error ? err.message : String(err) })
+        );
+        return;
+      }
+    }
+    settingsRef.current = next;
+    setSettingsState(next);
+  };
+
+  const handleExit = () => {
+    try {
+      const source = isLoaded ? currentSource(mode) : undefined;
+      const changed = changesRef.current.hasChanges(settings, mode, source);
+      if (changed && !window.confirm(t('confirmLeave'))) return;
+      onExit();
+    } catch (err) {
+      setStatus(
+        t('checkChangesError', { message: err instanceof Error ? err.message : String(err) })
+      );
+    }
   };
 
   // Switch between the visual (basic) editor and the MJML code editor.
@@ -180,58 +290,135 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
   // GrapesJS with loadMjml() (self-closing expansion + MJML-aware parse) and
   // refresh the canvas.
   const handleMode = (next: EditorMode) => {
-    if (next === mode) return;
+    if (!canEdit || saving || loadingVersions || !isLoaded) return;
+    if (next === mode) {
+      setShowSettings(false);
+      return;
+    }
     const editor = instanceRef.current;
     const ctx = editorCtxRef.current;
 
-    if (next === 'code') {
-      if (ctx) {
-        try {
-          const mjml = ctx.getMjml();
-          console.debug('from grapesJS\n\n', mjml);
-          if (typeof mjml === 'string' && mjml.trim()) {
-            pendingCodeSourceRef.current = mjml;
-          }
-        } catch {
-          // If serialization fails, fall through so the code editor keeps its own
-          // last source instead of blanking.
-        }
+    try {
+      if (!editor || !ctx) throw new Error('Editor is not ready');
+      changesRef.current.switchMode(mode, currentSource(mode));
+      if (next === 'code') {
+        pendingCodeSourceRef.current = currentSource('basic');
+      } else {
+        const source = currentSource('code');
+        ctx.loadMjml(source);
+        visualMetadataRef.current = null;
+        visualLocaleRef.current = null;
+        changesRef.current.setBaseline('basic', ctx.getMjml());
+        editor.refresh();
       }
-      storeEditorMode('code');
-      runViewTransition(() => setMode('code'));
-      return;
+      storeEditorMode(next);
+      runViewTransition(() => {
+        setMode(next);
+        setShowSettings(false);
+      });
+    } catch (err) {
+      setStatus(
+        t('checkChangesError', { message: err instanceof Error ? err.message : String(err) })
+      );
     }
-
-    // Entering basic mode: feed the code editor's current source back into
-    // GrapesJS so the visual canvas reflects the edited MJML.
-    if (codeHandleRef.current && ctx) {
-      const source = codeHandleRef.current.getSource();
-      console.debug('from codemirror\n\n', source);
-      ctx.loadMjml(source);
-      editor?.refresh();
-    }
-    storeEditorMode('basic');
-    runViewTransition(() => setMode('basic'));
   };
 
-  const handleSave = async () => {
-    const editor = instanceRef.current;
-    if (!editor) return;
+  const loadVersions = async (all: boolean) => {
+    setLoadingVersions(true);
+    setVersions([]);
+    try {
+      const records = await listMjmlVersions(email.settings.assetId, all ? undefined : 6);
+      setVersions(records.slice(1));
+      setStatus('');
+    } catch (err) {
+      setStatus(t('error', { message: err instanceof Error ? err.message : String(err) }));
+    } finally {
+      setLoadingVersions(false);
+    }
+  };
+
+  const restoreVersion = async (version: number) => {
+    if (savingRef.current) return;
+    setLoadingVersions(true);
+    try {
+      const historical = await loadOfflineEmail(email.settings.assetId, version);
+      if (!window.confirm(t('confirmRestore'))) return;
+      if (mode === 'code') {
+        if (codeHandleRef.current) codeHandleRef.current.setSource(historical.mjml.content);
+        else pendingCodeSourceRef.current = historical.mjml.content;
+      } else {
+        const ctx = editorCtxRef.current;
+        if (!ctx) throw new Error('Editor is not ready');
+        ctx.loadMjml(historical.mjml.content);
+        visualMetadataRef.current = null;
+        visualLocaleRef.current = null;
+        instanceRef.current?.refresh();
+      }
+      setStatus(t('versionRestored'));
+    } catch (err) {
+      setStatus(t('error', { message: err instanceof Error ? err.message : String(err) }));
+    } finally {
+      setLoadingVersions(false);
+    }
+  };
+
+  const handleSave = async (close = false) => {
+    const ctx = editorCtxRef.current;
+    if (!ctx || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setStatus('');
     try {
-      const content = editor.getHtml();
-      if (templateId) {
-        await updateTemplate(templateId, { content });
-        setStatus(`Saved template #${templateId}`);
+      const savedSettings = { ...settings };
+      const current = currentSource(mode);
+      const content = showSettings
+        ? applySettings(current, savedSettings)
+        : updateEmailLocale(current, savedSettings.locale);
+      if (mode === 'code') {
+        if (content !== current) {
+          if (codeHandleRef.current) codeHandleRef.current.setSource(content);
+          else pendingCodeSourceRef.current = content;
+        }
       } else {
-        const created = await createTemplate({ name: templateName || 'Untitled', content });
-        setStatus(`Created template #${created.id}`);
+        if (showSettings) visualMetadataRef.current = savedSettings;
+        visualLocaleRef.current = savedSettings.locale;
       }
-      onSaved?.();
+      const wasNew = savedEmailRef.current.mjml.version === 0;
+      const draft = {
+        settings: { ...savedEmailRef.current.settings, content: savedSettings },
+        mjml: { ...savedEmailRef.current.mjml, content },
+      };
+      const saved = showSettings
+        ? await saveEmailSettings(draft, source => applySettings(source, savedSettings))
+        : await saveOfflineEmail(draft);
+      savedEmailRef.current = saved;
+      if (showSettings && !wasNew) {
+        changesRef.current.markSettingsSaved(savedSettings, source =>
+          applySettings(source, savedSettings)
+        );
+      } else {
+        changesRef.current.markSaved(mode, content, savedSettings);
+      }
+      setCanEdit(true);
+      const hasUnsavedChanges = changesRef.current.hasChanges(
+        settingsRef.current,
+        mode,
+        currentSource(mode)
+      );
+      if (close) {
+        if (!hasUnsavedChanges || (showSettings && window.confirm(t('confirmLeave')))) {
+          onExit();
+        } else {
+          setStatus(t('changesDuringSave'));
+        }
+      } else {
+        if (showSettings) setShowSettings(false);
+        setStatus(t('saved'));
+      }
     } catch (err) {
-      setStatus(`Error: ${(err as Error).message}`);
+      setStatus(t('error', { message: err instanceof Error ? err.message : String(err) }));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -239,10 +426,9 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
   return (
     <EditorContext.Provider
       value={{
-        templateId,
-        templateName,
-        initialValue,
-        onSaved,
+        email,
+        isNew,
+        onExit: handleExit,
         canvasRef,
         mainRef,
         leftHandleRef,
@@ -253,6 +439,15 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
         tab,
         device,
         mode,
+        settings,
+        showSettings,
+        canEdit,
+        versions,
+        loadingVersions,
+        setSettings,
+        openSettings: () => setShowSettings(true),
+        loadVersions,
+        restoreVersion,
         setTab,
         handleDevice,
         handleSave,
