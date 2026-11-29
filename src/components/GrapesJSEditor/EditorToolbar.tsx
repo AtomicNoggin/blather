@@ -66,7 +66,7 @@ export function SaveActions() {
   );
 }
 
-export function EditorToolbar() {
+export function VersionSelector() {
   const t = useTranslations('emails');
   const { canEdit, saving, loadingVersions, versions, loadVersions, restoreVersion } = useEditor();
   const [open, setOpen] = useState(false);
@@ -92,70 +92,121 @@ export function EditorToolbar() {
   }, [open]);
 
   return (
-    <div className="editor-toolbar">
-      <SaveActions />
-      <div
-        className="version-menu"
-        ref={menuRef}
-        onKeyDown={event => {
-          if (event.key === 'Escape') setOpen(false);
+    <div
+      className="version-menu"
+      ref={menuRef}
+      onKeyDown={event => {
+        if (event.key === 'Escape') setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        className="btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={!canEdit || saving || loadingVersions}
+        onClick={() => {
+          if (!open) {
+            setAll(false);
+            void loadVersions(false);
+          }
+          setOpen(value => !value);
         }}
       >
+        {t('versions')} <i className="fa-solid fa-angle-down" aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className="theme-list version-list" role="menu">
+          {!loadingVersions && versions.length === 0 && (
+            <li className="version-empty">{t('noVersions')}</li>
+          )}
+          {versions.map(version => (
+            <li key={version.version} role="none">
+              <button
+                type="button"
+                role="menuitem"
+                className="theme-option"
+                disabled={loadingVersions}
+                onClick={() => {
+                  setOpen(false);
+                  void restoreVersion(version.version);
+                }}
+              >
+                {format.format(new Date(version.version))}
+              </button>
+            </li>
+          ))}
+          {!all && (
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                className="theme-option"
+                disabled={loadingVersions}
+                onClick={() => {
+                  setAll(true);
+                  void loadVersions(true);
+                }}
+              >
+                {t('viewAllVersions')}
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function EditorToolbar() {
+  const t = useTranslations('editor');
+  const { device, handleDevice, handleUndo, handleRedo, isLoaded, saving, loadingVersions } =
+    useEditor();
+  return (
+    <div className="editor-toolbar">
+      <div className="device-group" role="group" aria-label={t('canvasSizeAria')}>
         <button
           type="button"
-          className="btn"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          disabled={!canEdit || saving || loadingVersions}
-          onClick={() => {
-            if (!open) {
-              setAll(false);
-              void loadVersions(false);
-            }
-            setOpen(value => !value);
-          }}
+          className={`device-btn${device === 'desktop' ? ' is-active' : ''}`}
+          aria-pressed={device === 'desktop'}
+          aria-label={t('desktop')}
+          title={t('desktop')}
+          onClick={() => handleDevice('desktop')}
         >
-          {t('versions')} <i className="fa-solid fa-angle-down" aria-hidden="true" />
+          <i className="fa-solid fa-desktop" aria-hidden="true" />
         </button>
-        {open && (
-          <ul className="theme-list version-list" role="menu">
-            {!loadingVersions && versions.length === 0 && (
-              <li className="version-empty">{t('noVersions')}</li>
-            )}
-            {versions.map(version => (
-              <li key={version.version} role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="theme-option"
-                  disabled={loadingVersions}
-                  onClick={() => {
-                    setOpen(false);
-                    void restoreVersion(version.version);
-                  }}
-                >
-                  {format.format(new Date(version.version))}
-                </button>
-              </li>
-            ))}
-            {!all && (
-              <li role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="theme-option"
-                  disabled={loadingVersions}
-                  onClick={() => {
-                    setAll(true);
-                    void loadVersions(true);
-                  }}
-                >
-                  {t('viewAllVersions')}
-                </button>
-              </li>
-            )}
-          </ul>
-        )}
+        <button
+          type="button"
+          className={`device-btn${device === 'mobile' ? ' is-active' : ''}`}
+          aria-pressed={device === 'mobile'}
+          aria-label={t('mobile')}
+          title={t('mobile')}
+          onClick={() => handleDevice('mobile')}
+        >
+          <i className="fa-solid fa-mobile-screen-button" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="history-actions">
+        <button
+          type="button"
+          className="device-btn"
+          aria-label={t('undo')}
+          title={t('undo')}
+          disabled={!isLoaded || saving || loadingVersions}
+          onClick={handleUndo}
+        >
+          <i className="fa-solid fa-rotate-left" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="device-btn"
+          aria-label={t('redo')}
+          title={t('redo')}
+          disabled={!isLoaded || saving || loadingVersions}
+          onClick={handleRedo}
+        >
+          <i className="fa-solid fa-rotate-right" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

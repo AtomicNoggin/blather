@@ -122,9 +122,8 @@ Represents individual documents owned by clients. Stores metadata only; actual c
 
 ```
 ItemVersions
-├── id (ULID, PK)
-├── item_id (ULID120, FK)
-├── version_number (INT) - sequential version counter
+├── item_id (ULID120, FK PK)
+├── version_number (TIMESTAMP PK) - sequential version counter
 ├── content_blob (BYTEA / BLOB) - for small files
 ├── content_hash (VARCHAR 64) - SHA256 for deduplication
 ├── file_size (BIGINT) - in bytes

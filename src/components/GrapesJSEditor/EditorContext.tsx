@@ -65,6 +65,8 @@ interface EditorContextValue extends GrapesJSEditorProps {
   restoreVersion: (version: number) => Promise<void>;
   setTab: (tab: Tab) => void;
   handleDevice: (device: Device) => void;
+  handleUndo: () => void;
+  handleRedo: () => void;
   handleSave: (close?: boolean) => Promise<void>;
   handleMode: (mode: EditorMode) => void;
   registerCodeHandle: (handle: CodeEditorHandle | null) => void;
@@ -450,6 +452,14 @@ export function EditorProvider(props: GrapesJSEditorProps & { children: React.Re
         restoreVersion,
         setTab,
         handleDevice,
+        handleUndo: () => {
+          if (mode === 'code') codeHandleRef.current?.undo();
+          else instanceRef.current?.UndoManager.undo();
+        },
+        handleRedo: () => {
+          if (mode === 'code') codeHandleRef.current?.redo();
+          else instanceRef.current?.UndoManager.redo();
+        },
         handleSave,
         handleMode,
         registerCodeHandle,

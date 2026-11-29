@@ -337,6 +337,12 @@ export function CodeEditorPanel() {
         controller.setSource(src);
         controller.refresh();
       },
+      undo: () => {
+        view.undo();
+      },
+      redo: () => {
+        view.redo();
+      },
     };
     registerCodeHandle(handle);
 
@@ -466,7 +472,6 @@ export function CodeEditorPanel() {
       style={{ gridTemplateColumns: `minmax(0, ${splitPct}%) 8px minmax(0, 1fr)` }}
     >
       <div className="code-pane">
-        <EditorToolbar />
         <div className="code-toolbar">
           <button type="button" className="btn" onClick={formatCode}>
             {t('formatCode')}
@@ -606,6 +611,7 @@ export function CodeEditorPanel() {
       />
 
       <div className="preview-pane">
+        <EditorToolbar />
         <div className="preview-stage">
           <iframe
             ref={iframeRef}

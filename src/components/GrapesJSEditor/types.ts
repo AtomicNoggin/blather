@@ -14,6 +14,7 @@ export interface GjsInstance {
   getHtml(): string;
   Panels: GjsPanels;
   DeviceManager: { select(id: string): void };
+  UndoManager: { undo(): void; redo(): void };
   Commands: { run(id: string): string };
   refresh(): void;
   destroy(): void;
@@ -42,4 +43,6 @@ export interface CodeEditorHandle {
   getSource(): string;
   /** Replace the document and re-compile. */
   setSource(source: string): void;
+  undo(): void;
+  redo(): void;
 }

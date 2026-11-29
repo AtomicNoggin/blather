@@ -9,7 +9,6 @@ A modern web application built with Next.js (frontend) and Node.js/Express (back
 - **MJML Support**: Built-in MJML email templates
 - **ProseMirror Integration**: Rich text editing capabilities
 - **Node.js Backend**: REST API for content management
-- **Tailwind CSS**: Utility-first CSS framework
 - **TypeScript**: Type-safe development experience
 
 ## Project Structure
@@ -70,7 +69,8 @@ save it and enter the editor. Save Changes in the editor creates a new MJML
 version. Save & Close saves and returns to the list. The editor's Previous
 versions menu can load an older version into the draft; save it to create a
 new version. Saving settings updates the latest stored version's metadata
-without saving unsaved editor-body changes.
+without saving unsaved editor-body changes. Undo and redo controls in the
+preview toolbar operate on the active editor.
 
 The database schema changed without migration. Delete the old `blather`
 IndexedDB database in browser developer tools before using this version.
@@ -141,8 +141,8 @@ Edit `src/components/GrapesJSEditor.tsx` to customize:
 - **Frontend**: Next.js 14, React 18, TypeScript, TailwindCSS
 - **Editor**: GrapesJS v0.21+, GrapesJS MJML Plugin
 - **Backend**: Node.js, Express (via Next.js API routes)
-- **Database**: PostgreSQL/MongoDB (configure based on needs)
-- **File Storage**: Local filesystem / Cloud storage (S3, etc.)
+- **Database**: TBD
+- **File Storage**: Local filesystem / Cloud storage (TBD)
 
 ## Contributing
 

@@ -91,7 +91,7 @@ Initial release of Blather — a full-featured dual-mode MJML editor built with 
 ### Technology Stack
 
 - **Frontend**: React 19, Next.js 16.4
-- **Editor**: GrapesJS 0.21, GrapesJS MJML plugin, GrapesJS ProseMirror
+- **Editor**: GrapesJS 0.21, GrapesJS MJML plugin, ~~GrapesJS ProseMirror~~
 - **Code Editor**: CodeMirror 6
 - **Styling**: CSS Grid, CSS custom properties, media queries
 - **Build**: Turbopack, TypeScript, ESLint, Prettier
@@ -150,7 +150,7 @@ packages/
 ### Known Limitations
 
 - **English-only by default** - i18n layer is ready but locale switcher UI not yet implemented
-- **No persistence** - Templates are not saved to database (API stubs exist)
+- **No persistence** - Email designs are not saved to database (API stubs exist)
 - **No authentication** - Public editor; no user accounts or permissions
 - **No multi-user** - Single-user editing; no real-time collaboration
 - **GrapesJS panels delegated** - Blocks/Layers/Traits/Styles rely on GrapesJS defaults; custom tweaking deferred

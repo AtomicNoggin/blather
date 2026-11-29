@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from '@/i18n';
 import { useEditor } from './EditorContext';
-import { SaveActions } from './EditorToolbar';
+import { SaveActions, VersionSelector } from './EditorToolbar';
 import type { EditorMode } from './types';
 
 function ModeMenu() {
@@ -107,11 +107,9 @@ function ModeMenu() {
 }
 
 export function TopBar() {
-  const t = useTranslations('editor');
   const commonT = useTranslations('common');
   const emailT = useTranslations('emails');
-  const { settings, status, device, handleDevice, saving, loadingVersions, onExit, showSettings } =
-    useEditor();
+  const { settings, status, saving, loadingVersions, onExit, showSettings } = useEditor();
   return (
     <header className="topbar">
       <div className="topbar-info">
@@ -131,35 +129,10 @@ export function TopBar() {
         </span>
       </div>
 
-      <div
-        className="device-group"
-        role="group"
-        aria-label={t('canvasSizeAria')}
-        hidden={showSettings}
-      >
-        <button
-          type="button"
-          className={`device-btn${device === 'desktop' ? ' is-active' : ''}`}
-          aria-pressed={device === 'desktop'}
-          aria-label={t('desktop')}
-          title={t('desktop')}
-          onClick={() => handleDevice('desktop')}
-        >
-          <i className="fa-solid fa-desktop" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={`device-btn${device === 'mobile' ? ' is-active' : ''}`}
-          aria-pressed={device === 'mobile'}
-          aria-label={t('mobile')}
-          title={t('mobile')}
-          onClick={() => handleDevice('mobile')}
-        >
-          <i className="fa-solid fa-mobile-screen-button" aria-hidden="true" />
-        </button>
+      <div className="topbar-actions">
+        {!showSettings && <VersionSelector />}
+        <SaveActions />
       </div>
-
-      {showSettings && <SaveActions />}
     </header>
   );
 }

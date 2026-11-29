@@ -41,4 +41,18 @@ Options (pick one before wider consumption):
 3.  Keep source subpath but add a comment + a test asserting the import path stays resolvable.
     Acceptance: editor import resolves without relying on hand-regenerating dist/index.d.ts;
     grapesjs-mjml build produces a consumable schema artifact; both typechecks stay green.
-    Related codegen: packages/grapesjs-mjml/scripts/genSchema.ts (npm run gen:schema)."
+    Related codegen: packages/grapesjs-mjml/scripts/genSchema.ts (npm run gen:schema).
+
+## Wire the i18n layer into the UI (depends on src/i18n scaffolding: LocaleProvider + en catalog)
+
+2. Replace the hard-coded user-facing literals in the app-owned components with `useTranslations(ns)` calls, pulling strings from `src/i18n/locales/en.ts`. English-only for now, but every string routes through the catalog so a new locale is just another file. Files to update:
+
+- `src/app/page.tsx` — title, subtitle, "Loading editor…"
+- `src/components/ThemeSwitch.tsx` — "Theme", aria label, Auto/Light/Dark
+- `src/components/GrapesJSEditor/TopBar.tsx` — "Mode", "Save"/"Saving…", device aria/title labels, "Canvas size", "Editor mode"
+- `src/components/GrapesJSEditor/EditorShell.tsx` — "Loading editor…", resizer aria labels, "Untitled" fallback
+- `src/components/GrapesJSEditor/CodeEditorPanel.tsx` — toolbar labels (Format Code, Indent size, Wrap lines, to/chars, Show/Hide HTML + titles), the compile-status line (Compiled cleanly. / Error / Warning / Compile crashed: {message}), Show HTML + Copy labels
+- `src/components/GrapesJSEditor/LeftPanel.tsx` / `RightPanel.tsx` — Blocks / Layers / Traits / Styles tab names
+  (Data values such as `templateName`, MJML source, and device keys are NOT localized.)
+
+3. Localize the GrapesJS editor chrome too. Plumb the active locale's `grapes` catalog subtree into the `editor.init({ i18n })` config in `src/components/GrapesJSEditor/EditorContext.tsx` (read the file to confirm the exact init call site). GrapesJS deep-merges the passed `i18n` over its English defaults, so ship only the panel/property labels we want to override. Without this, the builder UI stays English even once steps 1–2 are done.

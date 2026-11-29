@@ -77,6 +77,8 @@ export const en = {
     canvasSizeAria: 'Canvas size',
     desktop: 'Desktop preview',
     mobile: 'Mobile preview',
+    undo: 'Undo',
+    redo: 'Redo',
     resizeStructurePanel: 'Resize structure panel',
     resizeInspectorPanel: 'Resize inspector panel',
     panels: {
